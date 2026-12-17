@@ -446,30 +446,36 @@ const panelId = `vv-panel-${slug}`;
         let active = false;
         let hiddenSiblings: { el: HTMLElement; display: string }[] = [];
 
-        function formatDate(dateStr: string): string {
+        function formatDate(
+          dateStr: string,
+          monthFormat: Intl.DateTimeFormat,
+        ): string {
           // Commit dates are plain YYYY-MM-DD: format in UTC to avoid
           // shifting a day in timezones west of UTC.
           const d = new Date(dateStr);
           const day = d.getUTCDate();
-          const month = d
-            .toLocaleDateString("ca-ES", { month: "short", timeZone: "UTC" })
-            .replace(".", "");
+          const month = monthFormat.format(d).replace(".", "");
           const year = d.getUTCFullYear();
           return `${day} ${month} ${year}`;
         }
 
         function buildTimeline() {
           track.innerHTML = "";
+          const monthFormat = new Intl.DateTimeFormat("ca-ES", {
+            month: "short",
+            timeZone: "UTC",
+          });
           // Render newest (first in array) to oldest (last in array) = left to right
           for (let i = 0; i < versions.length; i++) {
             const v = versions[i];
+            const date = formatDate(v.commit.date, monthFormat);
             const step = document.createElement("button");
             step.type = "button";
             step.className = "vv-step";
             step.dataset.index = String(i);
             step.setAttribute(
               "aria-label",
-              `Versió del ${formatDate(v.commit.date)}: ${v.commit.message}`,
+              `Versió del ${date}: ${v.commit.message}`,
             );
 
             const dot = document.createElement("span");
@@ -478,7 +484,7 @@ const panelId = `vv-panel-${slug}`;
 
             const label = document.createElement("span");
             label.className = "date-label";
-            label.textContent = formatDate(v.commit.date);
+            label.textContent = date;
             step.appendChild(label);
 
             if (v.isOriginal) {
