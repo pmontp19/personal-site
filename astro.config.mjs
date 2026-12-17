@@ -14,6 +14,14 @@ export default defineConfig({
     mdx(),
   ],
   vite: {
+    build: {
+      // Evita una petició bloquejant a la portada. La resta d’actius
+      // conserven el llindar de Vite, inclosos els estils dels articles.
+      assetsInlineLimit(file, content) {
+        if (/(^|\/)Layout\.[^.]+\.css$/.test(file))
+          return content.length < 10000;
+      },
+    },
     resolve: {
       // Astro 7 imports `parseCookie` from cookie@2 (ESM). pnpm doesn't hoist
       // cookie to the project root, so Vite externalizes it only if *some*

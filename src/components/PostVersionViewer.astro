@@ -571,6 +571,7 @@ const panelId = `vv-panel-${slug}`;
         }
 
         function onKeydown(e: KeyboardEvent) {
+          if (document.querySelector("dialog[open]")) return;
           if (e.key === "Escape") {
             deactivate();
             return;

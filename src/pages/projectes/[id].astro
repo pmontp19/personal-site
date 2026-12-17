@@ -1,0 +1,84 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Connections from "../../components/Connections.astro";
+import Demo from "../../components/Demo.astro";
+import { getCollection, render } from "astro:content";
+export async function getStaticPaths() {
+  return (await getCollection("projects")).map((project) => ({
+    params: { id: project.id },
+    props: { project },
+  }));
+}
+const { project } = Astro.props;
+const { data, id } = project;
+const { Content } = await render(project);
+const notes: Record<string, string[]> = {
+  gedlint: [
+    "Rust comparteix el motor entre el terminal i el visor. Al web, un treballador executa el WebAssembly perquè la interfície continuï responent.",
+    "Una bandera que no es reiniciava limitava la regla E005 a la primera línia. Corregir-la va destapar 140 casos. Convé provar cada regla també a mig fitxer.",
+  ],
+  "ha-incendiscat": [
+    "El coordinador combina les actuacions dels Bombers amb el risc del Pla Alfa i actualitza els sensors de Home Assistant.",
+    "Els focs resolts desapareixen del visor. Comparar dues descàrregues completes permet retirar els sensors que una actualització incremental deixava actius.",
+  ],
+  "quiverai-ai-sdk-provider": [
+    "El proveïdor adapta els esdeveniments de QuiverAI a la interfície de l’AI SDK.",
+    "Un fragment pot tallar una etiqueta SVG pel mig. La demo afegeix només formes completes per mantenir la imatge visible.",
+  ],
+  tincmem: [
+    "Els subtítols de 3Cat aporten temps i diàleg. El color identifica qui parla i ffmpeg permet extreure els fotogrames.",
+    "Descartar el color faria perdre la identitat del personatge. Val la pena revisar què codifica el format original abans de transcriure.",
+  ],
+  "bonpreu-cli": [
+    "Un binari Go exposa el catàleg i la cistella amb sortida JSON per als agents.",
+    "Una selecció equivocada pot acabar en una compra real. El pas final queda en mans de la persona que revisa la cistella.",
+  ],
+  "surtdecasa-mcp": [
+    "Un servidor MCP en TypeScript a Cloudflare Workers exposa eines per consultar poblacions, agenda i cartellera.",
+    "Un topònim aproximat pot deixar la consulta sense resultats. Primer es pot consultar poblacions i passar el nom exacte a l’agenda.",
+  ],
+  "aparca-be": [
+    "SwiftUI mostra el mapa de MapKit i conserva els tiquets al dispositiu.",
+    "Amb persistència local cal tenir en compte què passa si canvies de mòbil. Una prova útil és tornar a obrir l’app sense connexió i comprovar el tiquet.",
+  ],
+};
+---
+
+<Layout
+  title={data.name + " · Pere Montpeó"}
+  description={data.description}
+  canonicalUrl={"https://peremontpeo.dev/projectes/" + id + "/"}
+>
+  <a href="/projectes/" class="mdlink">
+    ← projectes
+  </a>
+  <h1 class="page-title title">{data.name}</h1>
+  <p class="muted">
+    {data.year} · {data.tags?.join(" / ")}
+  </p>
+  <p>{data.description}</p>
+  <div class="prose">
+    <Content />
+  </div>
+  <a class="mdlink" href={data.url}>
+    obre el projecte ↗
+  </a>
+  <Demo id={id} url={data.url} />
+  {notes[id] && (
+    <div class="prose">
+      <h2>Arquitectura</h2>
+      <p>{notes[id][0]}</p>
+      <h2>Decisions i aprenentatges</h2>
+      <p>{notes[id][1]}</p>
+    </div>
+  )}
+  <Connections url={"/projectes/" + id + "/"} />
+</Layout>
+<style>
+  h1 {
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin-block: 1rem;
+  }
+</style>

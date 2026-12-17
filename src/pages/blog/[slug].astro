@@ -1,4 +1,5 @@
 ---
+import Connections from "../../components/Connections.astro";
 import Layout from "../../layouts/Layout.astro";
 import { Image } from "astro:assets";
 import HairlineFigure from "../../components/blog/HairlineFigure.astro";
@@ -94,6 +95,9 @@ function formatDate(date: Date): string {
     <a href="/blog" class="mdlink back">
       ← tornar als apunts
     </a>
+    <button id="reader" hidden aria-pressed="false">
+      Mode lectura
+    </button>
     <h1 class="post-title title">{entry.data.title}</h1>
     <p class="post-meta muted">
       <time datetime={entry.data.date.toISOString()}>
@@ -182,6 +186,7 @@ function formatDate(date: Date): string {
       ~~~
     </p>
 
+    <Connections url={`/blog/${slug}/`} />
     <footer class="post-footer">
       <a href="/blog" class="mdlink">
         ← tots els apunts
@@ -619,5 +624,60 @@ function formatDate(date: Date): string {
     display: inline-flex;
     gap: 0.6rem;
     flex-wrap: wrap;
+  }
+</style>
+
+<script>
+  const reader = document.querySelector<HTMLButtonElement>("#reader")!;
+  reader.hidden = false;
+  function toggleReading() {
+    const active = document.body.classList.toggle("reading");
+    if (active)
+      document.querySelector<HTMLButtonElement>(".vv-toggle.active")?.click();
+    reader.setAttribute("aria-pressed", String(active));
+    reader.textContent = active ? "Surt del mode lectura" : "Mode lectura";
+  }
+  reader.onclick = toggleReading;
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.key === "Escape" &&
+      !document.querySelector("dialog[open]") &&
+      document.body.classList.contains("reading")
+    )
+      toggleReading();
+  });
+</script>
+<style is:global>
+  #reader {
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    padding: 0.3rem 0.6rem;
+  }
+  .reading
+    :is(
+      .tools,
+      .site-footer,
+      .connections,
+      .post-footer,
+      .toc-bar,
+      .toc-ticks,
+      .version-viewer,
+      .back
+    ) {
+    display: none;
+  }
+  .reading .post-content {
+    font-size: clamp(1.1rem, 2vw, 1.3rem);
+    line-height: 1.85;
+    max-width: 64ch;
+    margin-inline: auto;
+  }
+  @media print {
+    #reader {
+      display: none;
+    }
   }
 </style>

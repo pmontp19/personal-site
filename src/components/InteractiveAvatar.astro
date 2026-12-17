@@ -3,8 +3,12 @@ import { Image } from "astro:assets";
 import avatarImage from "../assets/avatar.png";
 ---
 
-<div id="avatarContainer">
-  <div class="face-container">
+<button
+  type="button"
+  aria-label="Pere Montpeó · fes-me picar l’ullet"
+  id="avatarContainer"
+>
+  <span class="face-container">
     <Image
       src={avatarImage}
       alt="Pere Montpeó"
@@ -14,7 +18,7 @@ import avatarImage from "../assets/avatar.png";
       sizes="(max-width: 639px) 192px, (max-width: 767px) 224px, 256px"
     />
 
-    <div class="eyes-overlay">
+    <span class="eyes-overlay">
       <svg
         viewBox="0 0 200 200"
         xmlns="http://www.w3.org/2000/svg"
@@ -80,9 +84,9 @@ import avatarImage from "../assets/avatar.png";
           ></rect>
         </g>
       </svg>
-    </div>
-  </div>
-</div>
+    </span>
+  </span>
+</button>
 
 <script>
   const LEFT_PUPIL = { x: 74, y: 71 };
@@ -260,7 +264,23 @@ import avatarImage from "../assets/avatar.png";
         handlePointerMove(e);
       }
     };
-    const handleAvatarClick = () => triggerWink();
+    let taps = 0;
+    const handleAvatarClick = () => {
+      triggerWink();
+      if (
+        ++taps % 3 === 0 &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        avatarContainer?.animate(
+          [
+            { transform: "rotate(0)" },
+            { transform: "rotate(-12deg)" },
+            { transform: "rotate(7deg)" },
+            { transform: "rotate(0)" },
+          ],
+          450,
+        );
+    };
     const handleAvatarTouchStart = () => triggerWink();
 
     window.addEventListener("mousemove", handleMouseMove);
@@ -290,6 +310,11 @@ import avatarImage from "../assets/avatar.png";
 
 <style>
   #avatarContainer {
+    display: block;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
     position: relative;
     height: 8.5rem;
     width: 8.5rem;
@@ -298,6 +323,7 @@ import avatarImage from "../assets/avatar.png";
   }
 
   .face-container {
+    inset: 0;
     position: absolute;
     height: 100%;
     width: 100%;

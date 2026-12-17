@@ -23,12 +23,7 @@ const projects = await Promise.all(
   {projects.map((p) => (
     <article id={p.id}>
       <p class="proj-head">
-        <a
-          class="mdlink title"
-          href={p.data.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a class="mdlink title" href={"/projectes/" + p.id + "/"}>
           {p.data.name}
         </a>
         <span class="muted"> · {p.data.year}</span>

@@ -1,0 +1,270 @@
+---
+const { id, url } = Astro.props;
+const locations = [
+  ["Interior nord", 48, 29],
+  ["Costa nord", 58, 44],
+  ["Interior sud", 17, 86],
+  ["Costa sud", 56, 66],
+];
+---
+
+{id === "gedlint" && (
+  <section>
+    <h2>Valida un arbre</h2>
+    <p>
+      Obre el visor de pmontp19.github.io i prem «Try an example». El motor
+      analitza el fitxer al navegador.
+    </p>
+    <button id="load-tree" data-url={url}>
+      Carrega gedlint
+    </button>
+  </section>
+)}
+{id === "ha-incendiscat" && (
+  <section>
+    <h2>Explora les actuacions</h2>
+    <p>Captura històrica de Home Assistant. Les dades no són en directe.</p>
+    <div class="map">
+      <img
+        src="/images/blog/incendiscat-mapa.webp"
+        width="1400"
+        height="1024"
+        alt="Actuacions a la Selva i el Gironès"
+      />
+    </div>
+    {locations.map(([name, x, y]) => (
+      <button data-pos={x + "% " + y + "%"}>{name}</button>
+    ))}
+    <button data-pos="">Vista general</button>
+  </section>
+)}
+{id === "quiverai-ai-sdk-provider" && (
+  <section>
+    <h2>Un SVG per fragments</h2>
+    <p>Simulació local · mou el control per reconstruir la figura.</p>
+    <svg
+      viewBox="0 0 300 180"
+      role="img"
+      aria-label="Tres plaques isomètriques en construcció"
+    >
+      {[0, 1, 2].map((i) => (
+        <g transform={"translate(0 " + -30 * i + ")"}>
+          <path d="M60 115l90 -45 90 45v10l-90 45-90-45Z" fill="var(--bg)" />
+          <path d="M60 115l90 45 90-45 M150 160v10" />
+        </g>
+      ))}
+      <circle cx="150" cy="55" r="13" fill="var(--accent)" />
+    </svg>
+    <label>
+      Fragments <input type="range" min="0" max="4" value="4" id="chunks" />
+    </label>
+    <output id="fragment"></output>
+  </section>
+)}
+{id === "bonpreu-cli" && (
+  <section>
+    <h2>Terminal de prova</h2>
+    <p>
+      Catàleg fictici. Prova <code>bonpreu search iogurt --json</code>,{" "}
+      <code>bonpreu cart add 1 2</code> i <code>bonpreu cart get</code>.
+    </p>
+    <form id="shop">
+      <label>
+        ${" "}
+        <input
+          value="bonpreu search iogurt --json"
+          aria-label="Ordre Bonpreu"
+        />
+      </label>
+      <button>Executa</button>
+    </form>
+    <output id="cart"></output>
+  </section>
+)}
+{id === "surtdecasa-mcp" && (
+  <section>
+    <h2>Construeix una consulta MCP</h2>
+    <p>Previsualització local de la petició. Els resultats són ficticis.</p>
+    <label>
+      Eina{" "}
+      <select id="tool">
+        <option>cercar_agenda</option>
+        <option>cartellera</option>
+      </select>
+    </label>
+    <label id="town">
+      Població{" "}
+      <select>
+        <option>Tarragona</option>
+        <option>Girona</option>
+        <option>Vic</option>
+      </select>
+    </label>
+    <output id="query"></output>
+  </section>
+)}
+<script>
+  document
+    .querySelector<HTMLButtonElement>("#load-tree")
+    ?.addEventListener("click", (e) => {
+      const button = e.currentTarget as HTMLButtonElement;
+      const frame = document.createElement("iframe");
+      frame.title = "Visor GEDCOM de gedlint";
+      frame.src = button.dataset.url!;
+      frame.referrerPolicy = "no-referrer";
+      frame.style.cssText =
+        "width:100%;height:70vh;border:1px solid var(--line)";
+      button.replaceWith(frame);
+    });
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-pos]")) {
+    b.onclick = () => {
+      const img = document.querySelector<HTMLImageElement>(".map img")!;
+      img.style.transformOrigin = b.dataset.pos!;
+      img.style.transform = b.dataset.pos ? "scale(3)" : "none";
+      document
+        .querySelectorAll("[data-pos]")
+        .forEach((x) => x.setAttribute("aria-pressed", String(b === x)));
+    };
+  }
+  const range = document.querySelector<HTMLInputElement>("#chunks");
+  if (range) {
+    const shapes = Array.from(
+      range.closest("section")!.querySelectorAll<SVGElement>("svg > *"),
+    );
+    const render = () => {
+      shapes.forEach(
+        (s, i) => (s.style.display = i < +range.value ? "" : "none"),
+      );
+      const last = shapes[+range.value - 1];
+      document.getElementById("fragment")!.textContent =
+        range.value +
+        " / 4 · " +
+        (last?.querySelector("path")?.getAttribute("d") ??
+          last?.tagName ??
+          "Inici");
+    };
+    range.oninput = render;
+    render();
+  }
+  const shop = document.querySelector<HTMLFormElement>("#shop");
+  if (shop) {
+    const products = ["iogurt natural", "iogurt grec", "pa", "llet"].map(
+      (name, i) => ({ name, id: i + 1 }),
+    );
+    const cart = new Map<number, number>();
+    shop.onsubmit = (e) => {
+      e.preventDefault();
+      const cmd = shop
+        .querySelector("input")!
+        .value.trim()
+        .replace(/ --json$/, "");
+      const add = cmd.match(/^bonpreu cart add ([1-4]) ([1-9]\d?)$/);
+      let result: unknown = "Ordre desconeguda. Prova els exemples.";
+      if (add) cart.set(+add[1], (cart.get(+add[1]) ?? 0) + Number(add[2]));
+      if (add || cmd === "bonpreu cart get")
+        result = Array.from(cart, ([id, quantity]) => ({
+          ...products[id - 1],
+          quantity,
+        }));
+      if (cmd.startsWith("bonpreu search "))
+        result = products.filter((p) =>
+          p.name.includes(cmd.slice(15).toLowerCase()),
+        );
+      document.getElementById("cart")!.textContent = JSON.stringify(
+        result,
+        null,
+        2,
+      );
+    };
+  }
+  const tool = document.querySelector<HTMLSelectElement>("#tool");
+  if (tool) {
+    const town = document.querySelector<HTMLSelectElement>("#town select")!;
+    const render = () => {
+      const agenda = tool.value === "cercar_agenda";
+      document.getElementById("town")!.hidden = !agenda;
+      const query = {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: {
+          name: tool.value,
+          arguments: agenda ? { poblacio: town.value } : {},
+        },
+      };
+      document.getElementById("query")!.textContent =
+        JSON.stringify(query, null, 2) +
+        "\n→ " +
+        (agenda ? "Concert a " + town.value : "Cinema · La lluna blava");
+    };
+    tool.onchange = town.onchange = render;
+    render();
+  }
+</script>
+<style>
+  section {
+    border-block: 1px dashed var(--muted);
+    padding-block: 1rem;
+    margin-block: 2rem;
+    font: 1rem/1.6 var(--mono);
+  }
+  h2 {
+    font-size: 1.15rem;
+  }
+  input,
+  button,
+  select {
+    font: inherit;
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid var(--muted);
+    padding: 0.5rem;
+    max-width: 100%;
+    margin: 0.3rem 0;
+  }
+  button {
+    color: var(--accent);
+    cursor: pointer;
+  }
+  button:hover,
+  button[aria-pressed="true"] {
+    background: var(--surface);
+    text-decoration: underline;
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  form label {
+    flex: 1;
+  }
+  form input {
+    width: 90%;
+  }
+  output {
+    display: block;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--surface);
+    padding: 0.8rem;
+    margin-top: 0.7rem;
+  }
+  output:empty {
+    display: none;
+  }
+  .map {
+    overflow: hidden;
+  }
+  img,
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  svg {
+    max-height: 16rem;
+    stroke: var(--fg);
+    fill: none;
+  }
+</style>

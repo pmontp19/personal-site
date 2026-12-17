@@ -1,0 +1,176 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { network } from "../utils/network";
+const nodes = await network();
+---
+
+<Layout
+  canonicalUrl="https://peremontpeo.dev/mapa/"
+  title="Mapa de connexions · Pere Montpeó"
+>
+  <h1 class="title page-title">MAPA DE CONNEXIONS</h1>
+  <p>Tria un apunt o un projecte per seguir-ne els fils.</p>
+  <label>
+    Centre del mapa{" "}
+    <select id="center">
+      {nodes.map((n) => (
+        <option value={n.url}>{n.title}</option>
+      ))}
+    </select>
+  </label>
+  <div
+    id="graph"
+    data-graph={JSON.stringify(
+      nodes.map((n) => [
+        n.url,
+        ...new Set(
+          [...n.chapters, ...n.related, ...n.incoming]
+            .map((i) => i.url)
+            .filter((u) => u !== n.url),
+        ),
+      ]),
+    )}
+  >
+    <svg viewBox="0 0 360 245" aria-hidden="true">
+      <ellipse cx="180" cy="122" rx="150" ry="92" stroke-dasharray="2 5" />
+      <ellipse cx="180" cy="122" rx="115" ry="66" />
+      <g id="edges"></g>
+      <path
+        d="M145 122l35 -18 35 18v10l-35 18-35-18z M145 122l35 18 35-18 M180 140v10"
+        fill="var(--surface)"
+      />
+    </svg>
+    <strong>
+      <a id="origin"></a>
+    </strong>
+    <ol id="neighbours"></ol>
+  </div>
+  <noscript>
+    <ul>
+      {nodes.map((n) => (
+        <li>
+          <a href={n.url}>{n.title}</a>
+        </li>
+      ))}
+    </ul>
+  </noscript>
+</Layout>
+<script>
+  const select = document.querySelector<HTMLSelectElement>("#center")!;
+  const rows: string[][] = JSON.parse(
+    document.getElementById("graph")!.dataset.graph!,
+  );
+  const edges = document.getElementById("edges")!;
+  const list = document.getElementById("neighbours")!;
+  const origin = document.querySelector<HTMLAnchorElement>("#origin")!;
+  function draw(url: string) {
+    const index = rows.findIndex(([id]) => id === url);
+    select.selectedIndex = Math.max(index, 0);
+    const [current, ...links] = rows[select.selectedIndex];
+    origin.href = current;
+    origin.textContent = select.selectedOptions[0].text + " ↗";
+    edges.replaceChildren();
+    list.replaceChildren();
+    links.forEach((id, i) => {
+      const angle = (2 * Math.PI * i) / links.length - Math.PI / 2;
+      const x = 180 + 150 * Math.cos(angle),
+        y = 122 + 92 * Math.sin(angle);
+      const line = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "path",
+      );
+      line.setAttribute("d", `M180 122 L${x} ${y}`);
+      edges.append(line);
+      const label = select.options[rows.findIndex(([u]) => u === id)].text;
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.textContent = label;
+      a.href = id;
+      const button = document.createElement("button");
+      button.textContent = String(i + 1);
+      button.setAttribute(
+        "aria-label",
+        i + 1 + " · Centra el mapa en " + label,
+      );
+      button.onclick = () => {
+        refresh(id);
+        select.focus();
+      };
+      li.append(button, a);
+      list.append(li);
+      const dot = button.cloneNode(true) as HTMLButtonElement;
+      dot.tabIndex = -1;
+      dot.title = label;
+      dot.onclick = button.onclick;
+      dot.style.left = x / 3.6 + "%";
+      dot.style.top = y / 2.45 + "%";
+      dot.onmouseenter = () => li.classList.add("lit");
+      dot.onmouseleave = () => li.classList.remove("lit");
+      document.getElementById("orbit")!.append(dot);
+    });
+    history.replaceState(null, "", "?node=" + encodeURIComponent(current));
+  }
+  const orbit = document.createElement("div");
+  orbit.id = "orbit";
+  const svg = edges.closest("svg")!;
+  svg.before(orbit);
+  orbit.append(svg);
+  function refresh(url: string) {
+    orbit.replaceChildren(svg);
+    draw(url);
+  }
+  select.onchange = () => refresh(select.value);
+  refresh(new URLSearchParams(location.search).get("node") ?? "/blog/gedlint/");
+</script>
+<style>
+  select {
+    display: block;
+    width: 100%;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+    padding: 0.6rem;
+    margin-top: 0.5rem;
+  }
+  #graph :global(#orbit) {
+    position: relative;
+    max-width: 31rem;
+    margin: auto;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    stroke: var(--muted);
+    stroke-width: 0.7;
+    fill: none;
+  }
+  #graph :global(button) {
+    background: var(--bg);
+    color: var(--accent);
+    border: 1px solid;
+    cursor: pointer;
+    border-radius: 50%;
+    font: inherit;
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+  }
+  #graph :global(#orbit button) {
+    position: absolute;
+    transform: translate(-50%, -50%);
+  }
+  #graph :global(button:hover),
+  #graph :global(.lit button) {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  ol {
+    padding: 0;
+  }
+  #graph :global(li) {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 0.75rem 0;
+  }
+</style>
