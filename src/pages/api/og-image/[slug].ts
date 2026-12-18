@@ -15,13 +15,19 @@ export const { getStaticPaths, GET } = await OGImageRoute({
   param: "slug",
   pages,
   getImageOptions: (slug, page) => {
-    // captura de la figura Hairline (pnpm hairline:og); sense captura, OG de sempre
-    const shot =
-      page.hairline && `./src/assets/hairline/${page.hairline.name}.png`;
-    const figure = shot && fs.existsSync(shot) ? { path: shot } : undefined;
+    const themes: Record<string, string> = {
+      "agents-ia": "tauler",
+      projectes: "prestatge",
+      enginyeria: "piramide",
+    };
+    const name = page.hairline?.name ?? themes[page.tags[0]] ?? "versions";
+    const shot = "./src/assets/hairline/" + name + ".png";
+    const figure = {
+      path: fs.existsSync(shot) ? shot : "./src/assets/hairline/versions.png",
+    };
     return {
       title: page.title,
-      description: figure ? "" : page.description,
+      description: "",
       figure,
       siteName: "peremontpeo.dev",
       logo: {
@@ -38,10 +44,10 @@ export const { getStaticPaths, GET } = await OGImageRoute({
       font: {
         title: {
           color: [255, 255, 255],
-          size: 64,
+          size: 52,
           weight: "SemiBold",
           lineHeight: 1.2,
-          ...(figure && { size: 52 }),
+
           families: ["Geist"],
         },
         description: {

@@ -46,3 +46,12 @@ jobs:
 
       - name: Check blog output
         run: pnpm check:blog-output
+
+      - name: Browser checks and performance budgets
+        run: |
+          python3 -m http.server 4187 --bind 127.0.0.1 --directory dist &
+          trap 'kill $!' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:4187/ >/dev/null
+          node scripts/check-site.mjs
+          npx --yes lighthouse@12.8.2 http://127.0.0.1:4187/ --only-categories=performance,accessibility --chrome-flags="--headless" --output=json --output-path=/tmp/lighthouse.json --quiet
+          node scripts/check-lighthouse.mjs /tmp/lighthouse.json

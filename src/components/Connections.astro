@@ -1,0 +1,58 @@
+---
+import { network } from "../utils/network";
+const node = (await network()).find((n) => n.url === Astro.props.url)!;
+---
+
+<nav class="connections" aria-label="Connexions">
+  {node.series && (
+    <>
+      <h2>{node.series}</h2>
+      <ol>
+        {node.chapters.map((n) => (
+          <li>
+            {n.url === node.url ? (
+              <strong aria-current="page">{n.title}</strong>
+            ) : (
+              <a href={n.url}>{n.title}</a>
+            )}
+          </li>
+        ))}
+      </ol>
+    </>
+  )}
+  {[
+    { heading: "Enllacen aquí", items: node.incoming },
+    { heading: "Per continuar", items: node.related },
+  ].map(
+    ({ heading, items }) =>
+      items.length > 0 && (
+        <>
+          <h2>{heading}</h2>
+          <ul>
+            {items.map((n) => (
+              <li>
+                <a href={n.url}>{n.title}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ),
+  )}
+  <a class="mdlink" href={"/mapa/?node=" + encodeURIComponent(node.url)}>
+    explora el mapa
+  </a>
+</nav>
+<style>
+  .connections {
+    margin-block: 2rem;
+    border-top: 1px dashed var(--line);
+    font: 0.94rem/1.6 var(--mono);
+  }
+  h2 {
+    font-size: 1rem;
+    margin-top: 1.6rem;
+  }
+  li {
+    margin-block: 0.45rem;
+  }
+</style>

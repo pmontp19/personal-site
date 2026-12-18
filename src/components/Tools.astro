@@ -1,0 +1,179 @@
+<div class="tools" hidden>
+  <button id="find">
+    Cerca <kbd>⌘ K</kbd>
+  </button>
+  <button id="keys" aria-label="? · Dreceres de teclat">
+    ?
+  </button>
+</div>
+<dialog id="palette" aria-labelledby="heading">
+  <form method="dialog">
+    <button aria-label="Tanca">×</button>
+  </form>
+  <h2 id="heading">Cerca</h2>
+  <section id="help">
+    <p>⌘ K o Ctrl K · obre la cerca</p>
+    <p>↑ ↓ · tria un resultat</p>
+    <p>Retorn · obre el resultat</p>
+    <p>? · mostra les dreceres</p>
+    <p>Esc · tanca la finestra</p>
+  </section>
+  <section id="finder">
+    <input
+      type="search"
+      aria-label="Cerca al web"
+      placeholder="Apunts, projectes, pàgines…"
+    />
+    <div id="results"></div>
+  </section>
+</dialog>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>("#palette")!;
+  const input = dialog.querySelector("input")!;
+  const results = dialog.querySelector<HTMLElement>("#results")!;
+  const normalize = (s: string) =>
+    s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  let entries: { title: string; url: string; description: string }[] = [];
+  function show() {
+    const words = normalize(input.value.trim()).split(/\s+/);
+    const hits = entries.filter((e) =>
+      words.every((w) => normalize(e.title + " " + e.description).includes(w)),
+    );
+    results.replaceChildren(
+      ...hits.map((e) => {
+        const a = document.createElement("a");
+        a.textContent = e.title;
+        a.href = e.url;
+        return a;
+      }),
+    );
+    if (!hits.length) results.textContent = "Cap resultat.";
+  }
+  async function openTools(help: boolean) {
+    document.querySelector("#heading")!.textContent = help
+      ? "Dreceres"
+      : "Cerca";
+    document.getElementById("finder")!.hidden = help;
+    document.getElementById("help")!.hidden = !help;
+    dialog.showModal();
+    if (help) return;
+    input.focus();
+    input.select();
+    if (!entries.length) {
+      results.textContent = "Carregant…";
+      try {
+        entries = await (await fetch("/cerca.json")).json();
+      } catch {
+        results.textContent =
+          "No s’ha pogut carregar la cerca. Torna-ho a provar.";
+        return;
+      }
+    }
+    show();
+  }
+  input.oninput = show;
+  document.querySelector<HTMLElement>(".tools")!.hidden = false;
+  document.getElementById("find")!.onclick = () => openTools(false);
+  document.getElementById("keys")!.onclick = () => openTools(true);
+  document.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      openTools(false);
+      return;
+    }
+    if (!dialog.open) {
+      if (
+        e.key === "?" &&
+        !(e.target as HTMLElement).closest(
+          "input,textarea,select,[contenteditable]",
+        )
+      )
+        openTools(true);
+      return;
+    }
+    const links = Array.from(results.querySelectorAll("a"));
+    if (!links.length || document.getElementById("finder")!.hidden) return;
+    if (e.key === "Enter" && e.target === input) {
+      e.preventDefault();
+      links[0].click();
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+      const next = index + (e.key === "ArrowDown" ? 1 : -1);
+      if (next < 0) input.focus();
+      else links[next % links.length].focus();
+    }
+  });
+</script>
+<style>
+  .tools {
+    float: right;
+    position: relative;
+    z-index: 2;
+    margin: 0 0 0.6rem 1rem;
+  }
+  button,
+  kbd,
+  input {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+  }
+  button {
+    min-width: 32px;
+    min-height: 32px;
+    border: 0;
+    cursor: pointer;
+    padding: 0.4rem;
+  }
+  button:hover,
+  kbd {
+    color: var(--accent);
+  }
+  dialog {
+    background: var(--bg);
+    color: var(--fg);
+    width: min(36rem, 94vw);
+    padding: 1.3rem;
+    border: 1px solid var(--accent);
+    font: 1rem/1.6 var(--mono);
+  }
+  dialog::backdrop {
+    background: #0009;
+  }
+  form {
+    float: right;
+  }
+  h2 {
+    font-size: 1rem;
+    text-transform: uppercase;
+    margin: 0 0 1rem;
+  }
+  input {
+    width: 100%;
+    border: 1px solid var(--line);
+    padding: 0.65rem;
+  }
+  #results {
+    max-height: 50dvh;
+    overflow: auto;
+    margin-top: 1rem;
+  }
+  #results :global(a) {
+    display: block;
+    padding: 0.55rem;
+    border-bottom: 1px solid var(--line);
+  }
+  #results :global(a:focus) {
+    background: var(--surface);
+    color: var(--accent);
+    outline-offset: -2px;
+  }
+  @media print {
+    .tools {
+      display: none;
+    }
+  }
+</style>

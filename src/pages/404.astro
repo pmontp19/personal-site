@@ -1,0 +1,71 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="404 · Pàgina no trobada">
+  <h1 class="page-title title">404 · Camí desconegut</h1>
+  <p>
+    Torna a{" "}
+    <a class="mdlink" href="/">
+      inici
+    </a>{" "}
+    o prova una ordre.
+  </p>
+  <p>
+    <code>ls · cd blog · cd projectes · cd mapa · cd / · pwd · clear</code>
+  </p>
+  <pre id="log" aria-live="polite"></pre>
+  <form id="terminal">
+    <label>
+      $ <input autocomplete="off" aria-label="Ordre" />
+    </label>
+    <button>Executa</button>
+  </form>
+</Layout>
+<script>
+  const log = document.getElementById("log")!;
+  const form = document.querySelector<HTMLFormElement>("#terminal")!;
+  const input = form.querySelector("input")!;
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const cmd = input.value.trim();
+    input.value = "";
+    input.focus();
+    const route = cmd.match(/^cd (\/|\/?(?:blog|mapa|projectes)\/?)$/);
+    if (route) {
+      location.assign(
+        "/" + route[1].replaceAll("/", "") + (route[1] === "/" ? "" : "/"),
+      );
+      return;
+    }
+    const answer =
+      cmd === "ls"
+        ? "blog/  projectes/  mapa/"
+        : cmd === "pwd"
+          ? location.pathname
+          : "Prova ls o cd /";
+    log.textContent =
+      cmd === "clear"
+        ? ""
+        : (log.textContent + "$ " + cmd + "\n" + answer + "\n").slice(-1200);
+  };
+</script>
+<style>
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--accent);
+  }
+  input,
+  button {
+    font: inherit;
+    background: var(--surface);
+    color: inherit;
+    border: 1px solid var(--muted);
+    padding: 0.5rem;
+    max-width: 60%;
+  }
+  button {
+    cursor: pointer;
+  }
+</style>

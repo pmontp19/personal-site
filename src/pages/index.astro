@@ -33,6 +33,17 @@ const projects = (await getCollection("projects")).sort(
   (a, b) => a.data.order - b.data.order,
 );
 
+const activity = posts
+  .map(({ id, data }) => ({
+    id,
+    title: data.title,
+    date: data.lastUpdated ?? data.date,
+    updated: !!data.lastUpdated,
+  }))
+  .sort((a, b) => +b.date - +a.date)
+  .filter((item) => item.id !== latest?.id || item.updated)
+  .slice(0, 3);
+
 const personSchema = {
   "@context": "https://schema.org",
   "@type": "Person",
@@ -68,10 +79,16 @@ const personSchema = {
 
 Enginyer de programari especialitzat en tot i en res. Actualment, fent que els ordinadors facin coses sols. Si no estic programant, segurament em trobaràs sobre la bicicleta, a la cuina o llegint.
 
-<span class="label">ÚLTIM APUNT:</span>
+<span class="label">ARA MATEIX:</span>
 {latest && (<a class="mdlink" href={`/blog/${getSlug(latest.id)}/`}>{latest.data.title}</a>)}
 <span class="muted">{latest ? `${formatDate(latest.data.date)} · ${latestReadingTime}` : ""}</span>
-<a class="mdlink" href="/blog">veure'ls tots →</a>
+<a class="mdlink" href="/blog">tots els apunts →</a>
+
+<span class="tilde">~~~</span>
+
+<span class="label">ACTIVITAT RECENT:</span>
+{activity.map(item=>(<Fragment><span class="muted">{formatDate(item.date)} · {item.updated ? "revisió" : "apunt"}</span> <a class="mdlink" href={`/blog/${getSlug(item.id)}/`}>{item.title}</a>
+</Fragment>))}<a class="mdlink" href="/mapa/">mapa de connexions →</a>
 
 <span class="tilde">~~~</span>
 
@@ -82,7 +99,7 @@ Enginyer de programari especialitzat en tot i en res. Actualment, fent que els o
 <span class="tilde">~~~</span>
 
 <span class="label">PROJECTES:</span>
-{projects.map((p) => (<Fragment>- <a class="mdlink" href={`/projectes/#${p.id}`}>{p.data.name}</a> <span class="muted">{p.data.description}</span>
+{projects.map((p) => (<Fragment>- <a class="mdlink" href={`/projectes/${p.id}/`}>{p.data.name}</a> <span class="muted">{p.data.description}</span>
 </Fragment>))}<a class="mdlink" href="/projectes">veure tots →</a>
 
 <span class="tilde">~~~</span>
